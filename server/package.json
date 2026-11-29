@@ -7,6 +7,7 @@
     "db:start": "node scripts/local-db.mjs start",
     "db:stop": "node scripts/local-db.mjs stop",
     "db:init": "node scripts/migrate.mjs",
+    "db:admin": "node scripts/create-admin.mjs",
     "dev": "node --watch-path=src src/index.js",
     "verify": "node scripts/verify.mjs",
     "start": "node src/index.js"

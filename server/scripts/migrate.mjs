@@ -10,6 +10,7 @@ await db.connect();
 try {
   await db.query('BEGIN');
   await db.query(readFileSync(new URL('../../database/schema.sql', import.meta.url), 'utf8'));
+  if (process.env.NODE_ENV !== 'production') {
   const hash = await bcrypt.hash('Campus@123', 12);
   async function account(name, email, role) {
     const result = await db.query('INSERT INTO users(full_name,email,password_hash,role) VALUES($1,$2,$3,$4) ON CONFLICT(email) DO UPDATE SET email=EXCLUDED.email RETURNING user_id', [name,email,hash,role]);
@@ -31,7 +32,10 @@ try {
       ($1,'Quality Engineering Associate','Help teams ship reliable software. Explore workflows, document bugs, and develop automated checks with experienced mentors.','Pune',6.5,550000,ARRAY[]::TEXT[],CURRENT_DATE+30)`, [c]);
     await db.query("INSERT INTO notifications(user_id,message) SELECT user_id,'Welcome to CampusConnect. Your next opportunity starts here.' FROM users");
   }
+  }
   await db.query('COMMIT');
-  console.log('Database tables and demonstration accounts are ready. Existing records were preserved.');
+  console.log(process.env.NODE_ENV === 'production'
+    ? 'Production database schema is ready; no demo accounts were added.'
+    : 'Database tables and demonstration accounts are ready. Existing records were preserved.');
 } catch (error) { await db.query('ROLLBACK'); throw error; }
 finally { await db.end(); }

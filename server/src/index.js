@@ -22,16 +22,21 @@ const app = express();
 app.disable('x-powered-by');
 app.use(helmet());
 
-const clientOrigin = getClientOrigin();
-// Check the current Wi-Fi address for every mutation, not only at startup.
-console.log('Open CampusConnect on this Wi-Fi: ' + clientOrigin);
-app.use((req,res,next) => {
-  if (!['GET','HEAD','OPTIONS'].includes(req.method) && req.headers.origin) {
-    let currentOrigin;
-    try { currentOrigin = getClientOrigin(); }
-    catch { return res.status(503).json({error:'No active Wi-Fi address was found. Reconnect Wi-Fi and restart CampusConnect.'}); }
-    if (req.headers.origin !== currentOrigin) {
-      return res.status(403).json({error:'This page uses a different website address. Open ' + currentOrigin + ' and try again.'});
+const isProduction = process.env.NODE_ENV === 'production';
+const clientOrigin = isProduction ? process.env.CLIENT_ORIGIN : getClientOrigin();
+if (isProduction && !clientOrigin) {
+  throw new Error('Set CLIENT_ORIGIN to your Vercel website origin.');
+}
+console.log('Open CampusConnect at: ' + clientOrigin);
+app.use((req, res, next) => {
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin) {
+    let allowedOrigin = clientOrigin;
+    if (!isProduction) {
+      try { allowedOrigin = getClientOrigin(); }
+      catch { return res.status(503).json({ error: 'No active Wi-Fi address was found. Reconnect Wi-Fi and restart CampusConnect.' }); }
+    }
+    if (req.headers.origin !== allowedOrigin) {
+      return res.status(403).json({ error: 'This page uses a different website address. Open ' + allowedOrigin + ' and try again.' });
     }
   }
   next();
@@ -303,5 +308,8 @@ app.use((error,req,res,next)=>{
   res.status(500).json({error:'The request could not be completed. Please try again.'});
 });
 const port=Number(process.env.PORT||4000);
-const server=app.listen(port,'127.0.0.1',()=>console.log(`CampusConnect API: http://127.0.0.1:${port}`));
+const host = process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1';
+const server = app.listen(port, host, () => {
+  console.log(`CampusConnect API listening on ${host}:${port}`);
+});
 for(const signal of ['SIGINT','SIGTERM']) process.on(signal,()=>server.close(()=>db.end().then(()=>process.exit(0))));
