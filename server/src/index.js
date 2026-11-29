@@ -23,7 +23,12 @@ app.disable('x-powered-by');
 app.use(helmet());
 
 const isProduction = process.env.NODE_ENV === 'production';
-const clientOrigin = isProduction ? process.env.CLIENT_ORIGIN : getClientOrigin();
+function normalizedOrigin(value) {
+  if (!value) return '';
+  try { return new URL(value).origin; }
+  catch { return ''; }
+}
+const clientOrigin = isProduction ? normalizedOrigin(process.env.CLIENT_ORIGIN) : getClientOrigin();
 if (isProduction && !clientOrigin) {
   throw new Error('Set CLIENT_ORIGIN to your Vercel website origin.');
 }
