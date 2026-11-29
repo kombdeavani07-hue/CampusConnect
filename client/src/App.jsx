@@ -38,12 +38,12 @@ function AccountMenu({user,onProfile,onLogout}) {
 }
 function Auth({onLogin}) {
   const [register,setRegister]=useState(false),[role,setRole]=useState('student'),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  async function submit(event,demo) {
-    event?.preventDefault(); setBusy(true);setError('');
+  async function submit(event) {
+    event.preventDefault(); setBusy(true);setError('');
     try {
-      const body=demo?{email:`${demo}@campusconnect.local`,password:'Campus@123'}:Object.fromEntries(new FormData(event.currentTarget));
-      if(register&&!demo) body.role=role;
-      const result=await request(`/auth/${register&&!demo?'register':'login'}`,'POST',body);onLogin(result.user,register&&!demo&&role==='student');
+      const body=Object.fromEntries(new FormData(event.currentTarget));
+      if(register) body.role=role;
+      const result=await request(`/auth/${register?'register':'login'}`,'POST',body);onLogin(result.user,register&&role==='student');
     } catch(error){setError(error.message);}finally{setBusy(false);}
   }
   return <div className="auth-layout"><section className="auth-story"><Brand/><div><span className="eyebrow light">FROM CAMPUS TO CAREER</span><h1>Big ambitions.<br/>Brighter beginnings.</h1><p>A shared space for students, recruiters, and the people who bring them together.</p><div className="story-art"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="art-center campus-logo-art"><img src="/campusconnect-logo.png" alt="CampusConnect — The Placement Hub"/></div><span className="art-tag tag-a">Find your people</span><span className="art-tag tag-b">Build your future ↗</span></div></div><small>CampusConnect · College Placement Management System</small></section><section className="auth-form"><div className="auth-card"><span className="eyebrow">YOUR CAREER, CONNECTED</span><h2>{register?'Let’s get you started.':'Welcome to your next opportunity.'}</h2><p>{register?'Create your account to join the campus placement workspace.':'Sign in to your campus placement workspace.'}</p><form onSubmit={submit}>
@@ -53,7 +53,7 @@ function Auth({onLogin}) {
     {register&&(role==='student'?<><div className="form-grid"><Field label="Roll number" name="roll_number" required maxLength={30}/><Field label="Graduation year" name="graduation_year" type="number" min="2000" max="2100" defaultValue="2027" required/></div><div className="form-grid"><DisciplineField/><Field label="CGPA / 10" name="cgpa" type="number" min="0" max="10" step="0.01" required/></div></>:<><Field label="Company name (as invited)" name="company_name" required maxLength={150}/><Field label="Invitation code from placement cell" name="invitation_code" required minLength={64} maxLength={64} autoComplete="off"/><p className="muted">Company registration is by college invitation. Use the invited email and exact company name.</p><Field label="Website (optional)" name="website" type="url" placeholder="https://example.com"/></>)}
     {error&&<div className="error" role="alert">{error}</div>}<button disabled={busy} className="primary full">{busy?'Please wait…':register?'Create account':'Sign in'}<Icon name="arrow" size={17}/></button></form>
     <p className="switch-auth">{register?'Already registered?':'New to CampusConnect?'} <button className="text-button" onClick={()=>{setRegister(!register);setError('');}}>{register?'Sign in':'Create an account'}</button></p>
-    {!register&&<div className="demo-panel"><span>EXPLORE THE LOCAL DEMO</span><div>{['student','company','admin'].map(item=><button disabled={busy} type="button" key={item} onClick={()=>submit(null,item)}>{item}<Icon name="arrow" size={14}/></button>)}</div><small>Sample accounts · no real student data</small></div>}</div></section></div>;
+    </div></section></div>;
 }
 export default function App() {
   const [profileTab,setProfileTab]=useState('academic');
