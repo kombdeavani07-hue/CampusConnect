@@ -89,7 +89,16 @@ registerCareerRoutes(app,{db,auth,role,transaction,fail,id});
 app.use(express.json({ limit: '30kb' }));
 
 registerRecruitmentRoutes(app,{db,auth,role,fail,id});
-app.get('/api/health',async(req,res)=>{ await db.query('SELECT 1'); res.json({ok:true,database:'connected'}); });
+app.get('/api/health', async (req, res) => {
+  try {
+    await db.query('SELECT 1');
+    res.json({ ok: true, database: 'connected' });
+  } catch (error) {
+    const code = error.code || 'unknown';
+    console.error('Database health check failed:', code);
+    res.status(503).json({ ok: false, database: 'unavailable', code });
+  }
+});
 app.post('/api/auth/login',loginLimit,async(req,res)=>{
   const input=z.object({email,password:z.string().min(1).max(200)}).parse(req.body);
   const result=await db.query('SELECT * FROM users WHERE email=$1',[input.email]);
